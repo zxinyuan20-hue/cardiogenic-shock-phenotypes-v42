@@ -57,6 +57,12 @@ vitals24 AS (
     WHERE v.chartoffset BETWEEN -360 AND 1440
     GROUP BY v.patientunitstayid
 ),
+bad_ca AS (
+    SELECT DISTINCT labname,patientunitstayid, labresultoffset AS chartoffset, labresult
+    FROM eicu.lab
+    WHERE labresultoffset BETWEEN -360 AND 1440 AND ((labname='calcium'
+      AND lower(trim(labmeasurenameinterface)) NOT IN ('mg/dl','')) OR (lower(labname)='total co2' AND lower(labmeasurenameinterface) LIKE '%hg%'))
+),
 lab24 AS (
     SELECT
         l.patientunitstayid,
@@ -74,12 +80,12 @@ lab24 AS (
         MAX(l.sodium) AS sodium_max,
         MAX(l.potassium) AS potassium_max,
         MAX(l.chloride) AS chloride_max,
-        MIN(COALESCE(l.bicarbonate, l.totalco2)) AS bicarbonate_min,
+        MIN(COALESCE(l.bicarbonate, CASE WHEN gas.patientunitstayid IS NULL THEN l.totalco2 END)) AS bicarbonate_min,
         MAX(l.glucose) AS glucose_max,
-        MIN(l.calcium) AS calcium_min,
+        MIN(CASE WHEN bad.patientunitstayid IS NULL THEN l.calcium END) AS calcium_min,
         MAX(l.ptt) AS ptt_max,
         MAX(l.lactate) AS lactate_max
-    FROM eicu.pivoted_lab l
+    FROM eicu.pivoted_lab l LEFT JOIN bad_ca bad ON l.patientunitstayid=bad.patientunitstayid AND l.chartoffset=bad.chartoffset AND l.calcium=bad.labresult AND bad.labname='calcium' LEFT JOIN bad_ca gas ON l.patientunitstayid=gas.patientunitstayid AND l.chartoffset=gas.chartoffset AND l.totalco2=gas.labresult AND lower(gas.labname)='total co2'
     JOIN base b ON l.patientunitstayid = b.patientunitstayid
     WHERE l.chartoffset BETWEEN -360 AND 1440
     GROUP BY l.patientunitstayid

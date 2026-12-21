@@ -1,0 +1,13 @@
+{
+  "icustay_detail": "SELECT patientunitstayid,age,admissionweight,cast(null as numeric) dischargeweight,1440 unitdischargeoffset FROM eicu.patient WHERE patientunitstayid=ANY(%s)",
+  "infusiondrug": "SELECT * FROM eicu.infusiondrug WHERE patientunitstayid=ANY(%s) AND infusionoffset>=0 AND infusionoffset<1440",
+  "medication": "SELECT * FROM eicu.medication WHERE patientunitstayid=ANY(%s) AND drugorderoffset<1440 AND drugstartoffset<1440 AND lower(drugname) ~ 'epinephrine'",
+  "careplangeneral": "SELECT * FROM eicu.careplangeneral WHERE patientunitstayid=ANY(%s) AND cplitemoffset<1440 AND cplgroup IN ('Airway','Ventilation')",
+  "vitalperiodic": "SELECT patientunitstayid,observationoffset,systemicmean,systemicsystolic,systemicdiastolic FROM eicu.vitalperiodic WHERE patientunitstayid=ANY(%s) AND observationoffset>=0 AND observationoffset<1440",
+  "vitalaperiodic": "SELECT patientunitstayid,observationoffset,noninvasivemean,noninvasivesystolic,noninvasivediastolic FROM eicu.vitalaperiodic WHERE patientunitstayid=ANY(%s) AND observationoffset>=0 AND observationoffset<1440",
+  "pivoted_vital": "SELECT * FROM eicu.pivoted_vital WHERE patientunitstayid=ANY(%s) AND chartoffset>=0 AND chartoffset<1440",
+  "pivoted_bg": "SELECT * FROM eicu.pivoted_bg WHERE patientunitstayid=ANY(%s) AND chartoffset>=0 AND chartoffset<1440",
+  "pivoted_lab": "SELECT * FROM eicu.pivoted_lab WHERE patientunitstayid=ANY(%s) AND chartoffset>=0 AND chartoffset<1440",
+  "pivoted_score": "SELECT * FROM eicu.pivoted_score WHERE patientunitstayid=ANY(%s) AND chartoffset>=0 AND chartoffset<1440",
+  "pivoted_uo": "SELECT * FROM eicu.pivoted_uo WHERE patientunitstayid=ANY(%s) AND chartoffset>=0 AND chartoffset<1440"
+}

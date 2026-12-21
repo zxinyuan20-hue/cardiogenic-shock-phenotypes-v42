@@ -17,3 +17,16 @@ __pycache__/
 .DS_Store
 Thumbs.db
 catboost_info/
+
+*.json
+*.csv
+*.npy
+*.bin
+*.cbm
+*.model
+private/
+*.log
+*.dump
+*.gz
+*.zip
+!sql/cs_sofa_v1/source_queries.json

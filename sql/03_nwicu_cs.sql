@@ -1,3 +1,4 @@
+-- Corrected laboratory stage only. Apply v3.1 outcome reconciliation after cohort selection.
 -- NWICU Cardiogenic Shock Cohort Extraction (Read-Only, G1 v1.0)
 -- Located in schema `nwicu` inside local `mimiciv` database
 -- Note: NWICU hospital_expire_flag is unreliable; in-hospital mortality uses discharge_location='EXPIRED' OR deathtime IS NOT NULL
@@ -117,14 +118,37 @@ lab24 AS (
         MAX(CASE WHEN l.itemid = '100012' THEN l.valuenum::numeric END) AS chloride_max,
         MIN(CASE WHEN l.itemid = '100013' THEN l.valuenum::numeric END) AS bicarbonate_min,
         MAX(CASE WHEN l.itemid IN ('100040','100041') THEN l.valuenum::numeric END) AS aniongap_max,
-        MAX(CASE WHEN l.itemid IN ('100001','100045','100062') THEN l.valuenum::numeric END) AS glucose_max,
+        MAX(CASE WHEN l.itemid IN ('100001','100045') THEN l.valuenum::numeric END) AS glucose_max,
         MIN(CASE WHEN l.itemid = '100003' THEN l.valuenum::numeric END) AS calcium_min,
         MAX(CASE WHEN l.itemid = '100046' THEN l.valuenum::numeric END) AS ptt_max,
         MAX(CASE WHEN l.itemid = '100031' THEN l.valuenum::numeric END) AS lactate_max
     FROM base b
-    JOIN nwicu.nwicu_labevents l ON b.hadm_id = l.hadm_id
+    JOIN nwicu.nwicu_labevents l ON b.hadm_id = l.hadm_id AND b.subject_id = l.subject_id
+    JOIN nwicu.nwicu_d_labitems ld ON ld.itemid=l.itemid AND ld.fluid='Blood'
     WHERE l.charttime::timestamp BETWEEN b.intime - INTERVAL '6 hours' AND b.intime + INTERVAL '24 hours'
       AND l.valuenum ~ '^-?[0-9]+(\.[0-9]+)?$'
+      AND l.valuenum::numeric <> 9999999
+      AND ((l.itemid='100001' AND l.valueuom IN ('mg/dL'))
+           OR (l.itemid='100002' AND l.valueuom IN ('mg/dL'))
+           OR (l.itemid='100003' AND l.valueuom IN ('mg/dL'))
+           OR (l.itemid='100004' AND l.valueuom IN ('mg/dL'))
+           OR (l.itemid='100006' AND l.valueuom IN ('%','percent'))
+           OR (l.itemid='100007' AND l.valueuom IN ('g/dL','gm/dL'))
+           OR (l.itemid='100010' AND l.valueuom IN ('mEq/L','mmol/L','mmoles/L'))
+           OR (l.itemid='100011' AND l.valueuom IN ('mEq/L','mmol/L','mmoles/L'))
+           OR (l.itemid='100012' AND l.valueuom IN ('mEq/L','mmol/L','mmoles/L'))
+           OR (l.itemid='100013' AND l.valueuom IN ('mEq/L','mmol/L','mmoles/L'))
+           OR (l.itemid='100014' AND l.valueuom IN ('10ˆ3/µL','K/UL','K/µL','k/cu mm','k/mcL'))
+           OR (l.itemid='100016' AND l.valueuom IN ('10ˆ3/µL','K/UL','K/µL','k/cu mm','k/mcL'))
+           OR (l.itemid='100020' AND l.valueuom IN ('mg/dL'))
+           OR (l.itemid='100021' AND l.valueuom IN ('g/dL','gm/dL'))
+           OR (l.itemid='100031' AND l.valueuom IN ('mMol/L','mmol/L'))
+           OR (l.itemid='100032' AND l.valueuom IN ('IU/L','Unit/L','units/L'))
+           OR (l.itemid='100040' AND l.valueuom IN ('NULL','mmol/L','mmoles/L'))
+           OR (l.itemid='100041' AND l.valueuom IN ('NULL','mEq/L','mmol/L','mmoles/L'))
+           OR (l.itemid='100042' AND l.valueuom IN ('IU/L','units/L'))
+           OR (l.itemid='100045' AND l.valueuom IN ('mg/dL'))
+           OR (l.itemid='100046' AND l.valueuom IN ('Second(s)','Seconds','seconds')))
     GROUP BY b.stay_id
 ),
 vaso24 AS (
